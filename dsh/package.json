@@ -1,6 +1,6 @@
 {
   "name": "dsh-hive-vessel",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DeepSeek Harness plugin: make dsh a hive vessel. Panels, notices, file navigation and events pushed by hive addons through hive-vessel's :json dialect.",
   "license": "MIT",
   "type": "module",
