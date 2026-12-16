@@ -7,7 +7,8 @@
 #
 # WORK-DIR is scratch space: it receives an npm install of @deepseek-ai/dsh and
 # playwright-core, an isolated DSH_HOME, a demo workspace and the report.
-# Needs node >= 22, pnpm, clojure, and a Chromium (playwright's cache works).
+# Needs node >= 22 (dsh 0.3 declares 24), pnpm >= 10, clojure, and a Chromium
+# (playwright's cache works).
 #
 # SPDX-License-Identifier: MIT
 set -euo pipefail
@@ -15,7 +16,7 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 WORK="$(mkdir -p "$1" && cd "$1" && pwd)"
 CHROME="${2:-$(ls -d "$HOME"/.cache/ms-playwright/chromium-*/chrome-linux*/chrome 2>/dev/null | tail -1)}"
-DSH_VERSION="${DSH_VERSION:-0.1.5-rc.1}"
+DSH_VERSION="${DSH_VERSION:-0.3.0-rc.2}"
 BRIDGE_PORT="${BRIDGE_PORT:-7925}"
 WEB_PORT="${WEB_PORT:-3182}"
 OUT="$WORK/out"
@@ -29,6 +30,10 @@ if [ ! -d "$DSH_HOME/profiles/hivetest" ]; then
   npx dsh --profile hivetest --from-default-profile web --dump-config >/dev/null
   npx dsh plugin --profile hivetest add "$REPO/dsh" >/dev/null
 fi
+# Point the plugin at this run's bridge, never at whatever already holds the
+# default port (a live hive JVM listens on 7925).
+printf -- '- id: hive-vessel\n  config:\n    url: http://127.0.0.1:%s\n' "$BRIDGE_PORT" \
+  > "$DSH_HOME/profiles/hivetest/cordis.patch.yml"
 
 mkdir -p ws-demo "$OUT"
 printf 'line one\nline two\nline three\n' > ws-demo/notes.txt
@@ -50,16 +55,22 @@ cleanup() {
   free_port "$WEB_PORT" || true
   free_port "$BRIDGE_PORT" || true
 }
+# Never evict a listener this run did not start: a busy port is an error, so
+# cleanup only ever stops what this run bound.
+require_free() {
+  [ -z "$(listener_pid "$1")" ] && return 0
+  echo "port $1 is in use by another process; set ${2}=<free port>" >&2; exit 2
+}
+require_free "$WEB_PORT" WEB_PORT
+require_free "$BRIDGE_PORT" BRIDGE_PORT
 trap cleanup EXIT
-free_port "$WEB_PORT"
-free_port "$BRIDGE_PORT"
 
 # No display: dsh then mounts its in-browser directory picker, which a
 # headless browser can drive.
 env -u DISPLAY -u WAYLAND_DISPLAY npx dsh --profile hivetest --no-open --port "$WEB_PORT" > "$OUT/dsh.log" 2>&1 &
 pids+=($!)
 
-(cd "$REPO" && clojure -Sdeps "$(cat local.deps.edn)" -M:dev -m hive-deepseek.demo \
+(cd "$REPO" && clojure -Sdeps "$(cat local.deps.edn 2>/dev/null || echo '{}')" -M:dev -m hive-deepseek.demo \
    "$BRIDGE_PORT" 20 "$WORK/ws-demo/notes.txt" e2e/ready) > "$OUT/demo.log" 2>&1 &
 pids+=($!)
 

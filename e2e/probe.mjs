@@ -34,6 +34,13 @@ try {
   // A session gives the right Sidebar a surface to reveal the Hive tab on.
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 5000 }).catch(() => {})
   await page.getByRole('button', { name: 'Configure later' }).click({ timeout: 5000 }).catch(() => {})
+  // dsh 0.3 opens a first-run "Get started" sign-in dialog over the composer.
+  const getStarted = page.getByRole('dialog').filter({ hasText: 'Get started' })
+  if (await getStarted.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+    await getStarted.getByRole('button', { name: /close/i }).click({ timeout: 5000 })
+      .catch(() => page.keyboard.press('Escape'))
+    await getStarted.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
+  }
   const composer = page.locator('[data-composer-input][contenteditable="true"]').first()
   const ready = await composer.waitFor({ timeout: 5000 }).then(() => true, () => false)
   if (!ready) {
