@@ -34,6 +34,13 @@ try {
   // A session gives the right Sidebar a surface to reveal the Hive tab on.
   await page.getByRole('button', { name: 'Continue' }).click({ timeout: 5000 }).catch(() => {})
   await page.getByRole('button', { name: 'Configure later' }).click({ timeout: 5000 }).catch(() => {})
+  // dsh 0.3 opens a first-run "Get started" sign-in dialog over the composer.
+  const getStarted = page.getByRole('dialog').filter({ hasText: 'Get started' })
+  if (await getStarted.waitFor({ timeout: 5000 }).then(() => true, () => false)) {
+    await getStarted.getByRole('button', { name: /close/i }).click({ timeout: 5000 })
+      .catch(() => page.keyboard.press('Escape'))
+    await getStarted.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {})
+  }
   const composer = page.locator('[data-composer-input][contenteditable="true"]').first()
   const ready = await composer.waitFor({ timeout: 5000 }).then(() => true, () => false)
   if (!ready) {
@@ -85,7 +92,9 @@ try {
 
   // A link line in the panel opens the same viewer through the tab actions.
   // The file tab took focus; go back to the Hive chip first.
-  await page.getByText('Hive', { exact: true }).first().click({ timeout: 10000 })
+  // dsh 0.3 lays the chip over its title slot, so the click goes through the chip.
+  await page.locator('[data-plugin="dsh-hive-vessel"][data-slot="sidebar.right.pane.tab.title"]').first()
+    .click({ timeout: 10000, force: true })
   await page.locator('[data-hive-panel-tab="demo"]').click({ timeout: 10000 })
   // Record what the plugin reports back to hive for this click.
   await page.evaluate(() => {
