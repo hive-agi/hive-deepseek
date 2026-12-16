@@ -92,7 +92,9 @@ try {
 
   // A link line in the panel opens the same viewer through the tab actions.
   // The file tab took focus; go back to the Hive chip first.
-  await page.getByText('Hive', { exact: true }).first().click({ timeout: 10000 })
+  // dsh 0.3 lays the chip over its title slot, so the click goes through the chip.
+  await page.locator('[data-plugin="dsh-hive-vessel"][data-slot="sidebar.right.pane.tab.title"]').first()
+    .click({ timeout: 10000, force: true })
   await page.locator('[data-hive-panel-tab="demo"]').click({ timeout: 10000 })
   // Record what the plugin reports back to hive for this click.
   await page.evaluate(() => {

@@ -33,8 +33,21 @@ The bundle inserts one row:
 ```
 
 Override `url` (and add `token` if the hive side sets `:deepseek/token`) in
-your profile's `cordis.patch.yml`. In the browser, `localStorage` keys
-`hive-vessel.url` / `hive-vessel.token` also work.
+your profile's `cordis.patch.yml`:
+
+```yaml
+- id: hive-vessel
+  config:
+    url: http://127.0.0.1:7988
+```
+
+In the browser, `localStorage` keys `hive-vessel.url` / `hive-vessel.token`
+are the fallback when the row sets neither.
+
+Works on dsh 0.1 and 0.3. dsh 0.3 forwards a host row's config to the browser
+only through the `.volatile()` fields of the host's Schemastery `Config`, and
+hands each one over as a store (`get()`); `index.js` declares `url` and
+`token` that way, and `lib/client.js` reads either shape.
 
 ## hive side
 
@@ -46,7 +59,9 @@ runs hive-vessel's SSE bridge on port 7925 and registers the vessel.
 No build step: `lib/client.js` is written in the closure-factory form dsh's
 client build emits (`window.__ModuleLoader__.load({ id, factory })`) and
 requires only `react` from dsh's platform module table. `index.js` is the host
-half, which only records the bridge location.
+half: it declares the bridge location as synced config and does nothing else.
+It takes Schemastery from its own dependencies or, for a `dsh plugin add <dir>`
+link, from the running dsh.
 
 ```sh
 npm test   # node --test, no dsh needed
