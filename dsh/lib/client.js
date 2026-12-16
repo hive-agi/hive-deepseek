@@ -163,6 +163,15 @@ function bridgeUrl(base, path, token) {
   return token ? url + (url.indexOf("?") >= 0 ? "&" : "?") + "token=" + encodeURIComponent(token) : url;
 }
 
+/**
+ * One config FIELD as a non-blank string. dsh 0.1 passes plain values; dsh 0.3
+ * passes each field as a store ({ get, getSnapshot, subscribe }).
+ */
+function configValue(field) {
+  const value = field && typeof field.get === "function" ? field.get() : field;
+  return typeof value === "string" && value ? value : undefined;
+}
+
 /** Bridge location: plugin config, then localStorage, then the default. */
 function resolveConfig(config, storage) {
   let stored = {};
@@ -173,7 +182,10 @@ function resolveConfig(config, storage) {
     };
   } catch (_) { /* storage blocked */ }
   const c = config || {};
-  return { url: c.url || stored.url || DEFAULT_URL, token: c.token || stored.token };
+  return {
+    url: configValue(c.url) || stored.url || DEFAULT_URL,
+    token: configValue(c.token) || stored.token,
+  };
 }
 
 // =============================================================================

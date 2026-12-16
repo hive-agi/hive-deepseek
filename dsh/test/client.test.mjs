@@ -125,6 +125,10 @@ test('bridge url and config resolution', () => {
   assert.deepEqual(client.resolveConfig({}, storage), { url: 'http://s:2', token: undefined })
   assert.deepEqual(client.resolveConfig({ url: 'http://c:3', token: 't' }, storage), { url: 'http://c:3', token: 't' })
   assert.deepEqual(client.resolveConfig(undefined, { getItem: () => { throw new Error('blocked') } }), { url: 'http://127.0.0.1:7925', token: undefined })
+  // dsh 0.3 hands each config field over as a store, not a plain value.
+  const field = v => ({ get: () => v, getSnapshot: () => v, subscribe: () => () => {} })
+  assert.deepEqual(client.resolveConfig({ url: field('http://c:4'), token: field('u') }, storage), { url: 'http://c:4', token: 'u' })
+  assert.deepEqual(client.resolveConfig({ url: field(undefined), token: field('') }, storage), { url: 'http://s:2', token: undefined })
 })
 
 test('apply registers the tab type, body, title and bridge through ctx.effect', () => {
