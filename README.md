@@ -145,6 +145,16 @@ Every push to `main` that changes `src/`, `resources/`, `test/`, `deps.edn` or
 `CHANGELOG.md`, tags `vX.Y.Z` and deploys to Clojars through
 [hive-build](https://github.com/hive-agi/hive-build). Do not bump `VERSION` by hand.
 
+<!-- addon-links:start -->
+## Connected addons
+
+These addons build on it:
+
+- [hive-olympus-deepseek](https://github.com/hive-agi/hive-olympus-deepseek): Olympus in the DeepSeek Harness: a manifest-only hive-olympus harness brick over hive.deepseek
+
+The [whole graph](https://github.com/hive-agi/.github/blob/main/skills/hive-addons/references/graph.md) shows how all hive addons connect.
+<!-- addon-links:end -->
+
 ## License
 
 MIT
